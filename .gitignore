@@ -1,0 +1,41 @@
+# Geospatial & simulation cache (auto-generated at runtime)
+data_cache/
+*.tif
+*.tiff
+*.npz
+*.nc
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+venv/
+.venv/
+env/
+
+# Testing & coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables & local secrets
+.env
+.env.*
+
+# IDEs & OS metadata
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Logs & temp outputs
+*.log
+tmp/

@@ -1,0 +1,33 @@
+site_id: "ayazaga_istanbul"
+name: "Ayazağa District, Istanbul (Urban Validation Site)"
+description: "Urban valley area in Sarıyer/Ayazağa for comparing flagged zones against the October 2026 flood."
+
+bbox:
+  west: 28.9750
+  south: 41.1050
+  east: 29.0050
+  north: 41.1280
+
+grid:
+  resolution_m: 30.0
+  max_dim: 100
+
+data_sources:
+  dem_source: "copernicus_glo30"   # copernicus_glo30 | local_geotiff | synthetic
+  local_dem_path: null
+  fetch_osm_buildings: true
+  fetch_worldcover: true
+  allow_synthetic_fallback: true
+
+hydrology:
+  default_rain_mm_hr: 65.0
+  default_duration_min: 60.0
+  building_burn_height_m: 10.0
+  default_manning_n: 0.035
+  default_infiltration_mm_hr: 5.0
+
+solver:
+  theta: 0.8                       # de Almeida et al. (2012) stability weighting
+  cfl_alpha: 0.6
+  output_frames: 24
+  flood_threshold_m: 0.05

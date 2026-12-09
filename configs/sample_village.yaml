@@ -1,0 +1,28 @@
+site_id: "sample_village"
+name: "Şile Rural Valley, Istanbul (Village Test Site)"
+description: "Rural watershed proving zero hard-coded site values in the simulation pipeline."
+bbox:
+  west: 29.5900
+  south: 41.1400
+  east: 29.6200
+  north: 41.1630
+grid:
+  resolution_m: 30.0
+  max_dim: 100
+data_sources:
+  dem_source: "copernicus_glo30"
+  local_dem_path: null
+  fetch_osm_buildings: true
+  fetch_worldcover: true
+  allow_synthetic_fallback: true
+hydrology:
+  default_rain_mm_hr: 50.0
+  default_duration_min: 90.0
+  building_burn_height_m: 8.0
+  default_manning_n: 0.06
+  default_infiltration_mm_hr: 15.0
+solver:
+  theta: 0.8
+  cfl_alpha: 0.6
+  output_frames: 24
+  flood_threshold_m: 0.05

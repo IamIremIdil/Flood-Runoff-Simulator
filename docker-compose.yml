@@ -1,0 +1,14 @@
+services:
+  simulator:
+    build: ./backend
+    container_name: flood-runoff-simulator
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./configs:/app/configs:ro
+      - ./frontend:/app/frontend:ro
+      - ./data_cache:/app/data_cache
+    environment:
+      - CONFIG_DIR=/app/configs
+      - DATA_CACHE_DIR=/app/data_cache
+      - FRONTEND_DIR=/app/frontend
