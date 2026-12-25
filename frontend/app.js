@@ -168,7 +168,7 @@ function renderWaterFrame(frameIdx) {
 
       if (simMode === "level1") {
         // Lift high-accumulation cells slightly above terrain
-        pos.setY(idx, val > 0.35 ? baseY + 0.35 : baseY - 0.8);
+        pos.setY(idx, val >= 0.5 ? baseY + 0.35 : baseY - 0.8);
       } else {
         // Exaggerate water depth slightly for visual clarity while hiding dry cells below terrain
         pos.setY(idx, val >= 0.02 ? baseY + Math.max(val * scaleY * 4.0, 0.2) : baseY - 0.8);
@@ -227,8 +227,8 @@ function renderModList() {
 function renderMetrics(data) {
   if (data.mode === "level1") {
     metricsContent.innerHTML = `
-      <div class="metric-row"><span>Max Flow Accumulation</span><strong>${data.metrics.max_flow_accumulation_cells} cells</strong></div>
-      <div class="metric-row"><span>Stream Cells</span><strong>${data.metrics.stream_cell_count}</strong></div>
+      <div class="metric-row"><span>Flagged Area</span><strong>${data.metrics.flagged_area_m2} m²</strong></div>
+      <div class="metric-row"><span>Max Runoff Volume</span><strong>${data.metrics.max_volume_m3} m³</strong></div>
     `;
     return;
   }
@@ -397,8 +397,43 @@ timeSlider.addEventListener("input", () => {
   renderWaterFrame(currentFrameIdx);
 });
 
+// Hover to rotate, +/- to zoom. Input is stored, then eased in over several frames.
+let spinTheta = 0;
+let spinPhi = 0;
+let zoomLog = 0;
+const orbit = new THREE.Spherical();
+const offset = new THREE.Vector3();
+
+renderer.domElement.addEventListener("pointermove", (ev) => {
+  // No hover rotation while dragging or while a what-if tool is selected
+  if (ev.pointerType !== "mouse" || ev.buttons !== 0 || toolSelect.value !== "none") return;
+  spinTheta -= ev.movementX * 0.005;
+  spinPhi -= ev.movementY * 0.003;
+});
+
+window.addEventListener("keydown", (ev) => {
+  if (ev.ctrlKey || ev.metaKey || ev.target.matches('input[type="number"]')) return;
+  if (ev.key === "+" || ev.key === "=") zoomLog += Math.log(0.85);
+  if (ev.key === "-") zoomLog -= Math.log(0.85);
+  if (ev.key.toLowerCase() === "w" && terrainMesh) terrainMesh.material.wireframe = !terrainMesh.material.wireframe;
+});
+
+function easeCamera() {
+  const k = 0.12; // smaller = smoother and slower
+  offset.copy(camera.position).sub(controls.target);
+  orbit.setFromVector3(offset);
+  orbit.theta += spinTheta * k;
+  orbit.phi = THREE.MathUtils.clamp(orbit.phi + spinPhi * k, 0.15, 1.45);
+  orbit.radius = THREE.MathUtils.clamp(orbit.radius * Math.exp(zoomLog * k), 30, 500);
+  camera.position.copy(controls.target).add(offset.setFromSpherical(orbit));
+  spinTheta *= 1 - k;
+  spinPhi *= 1 - k;
+  zoomLog *= 1 - k;
+}
+
 function animate(now) {
   requestAnimationFrame(animate);
+  easeCamera();
   controls.update();
 
   if (isPlaying && simFrames.length > 1 && now - lastAnimMs > 220) {

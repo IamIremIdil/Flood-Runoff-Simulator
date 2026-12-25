@@ -246,7 +246,7 @@ def _generate_synthetic_site(site: SiteConfig, rows: int, cols: int) -> Tuple[np
     for _ in range(18):
         br = int(rng.integers(rows // 6, rows - rows // 6))
         bc = int(rng.integers(cols // 6, cols - cols // 6))
-        if abs(x[bc] - meander[br]) > 0.12:
+        if abs(x[bc] - meander[br, bc]) > 0.12:
             buildings[br : br + 2, bc : bc + 2] = True
 
     manning = np.full((rows, cols), site.hydrology.default_manning_n, dtype=np.float32)

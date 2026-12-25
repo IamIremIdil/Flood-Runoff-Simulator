@@ -1,0 +1,17 @@
+site_id: "demo_valley"
+name: "Demo Valley (offline sample)"
+description: "Synthetic terrain for testing without downloads."
+bbox:
+  west: 29.0000
+  south: 41.1000
+  east: 29.0200
+  north: 41.1150
+grid:
+  resolution_m: 30.0
+  max_dim: 64
+data_sources:
+  dem_source: "synthetic"
+hydrology:
+  default_rain_mm_hr: 60.0
+  default_duration_min: 30.0
+  flag_volume_m3: 500

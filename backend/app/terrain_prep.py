@@ -18,6 +18,8 @@ class PreparedTerrain:
     flow_accumulation: np.ndarray  # Level 1 upstream contributing cell count
     flow_acc_norm: np.ndarray      # Log-normalized [0..1] for visualization
     stream_mask: np.ndarray        # Boolean mask of derived stream channels
+    grid: Grid                     # pysheds grid, reused by Level 1
+    fdir: np.ndarray               # D8 flow directions
 
 
 def _write_temp_dem(path: Path, dem: np.ndarray, ref_tif: Path) -> None:
@@ -72,4 +74,6 @@ def prepare_terrain_and_level1(dataset: SiteDataset, site: SiteConfig) -> Prepar
         flow_accumulation=acc_arr,
         flow_acc_norm=acc_norm,
         stream_mask=stream_mask,
+        grid=grid,
+        fdir=fdir,
     )
