@@ -46,6 +46,7 @@ const pointer = new THREE.Vector2();
 let currentTerrain = null;
 let terrainMesh = null;
 let waterMesh = null;
+let buildingMesh = null;
 let markerGroup = new THREE.Group();
 scene.add(markerGroup);
 
@@ -146,6 +147,31 @@ function buildTerrainMeshes(terrain) {
   );
   waterMesh.visible = false;
   scene.add(waterMesh);
+
+  // One 3D block per building cell
+  if (buildingMesh) {
+    scene.remove(buildingMesh);
+    buildingMesh.geometry.dispose();
+  }
+  const cells = [];
+  buildings.forEach((line, r) => line.forEach((b, c) => b && cells.push([r, c])));
+  const widthZ = WORLD_SIZE * (rows / cols);
+  const height = Math.max(terrain.building_height_m * scaleY, 0.8);
+  buildingMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry((WORLD_SIZE / cols) * 0.8, height, (widthZ / rows) * 0.8),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7 }),
+    cells.length
+  );
+  const place = new THREE.Matrix4();
+  cells.forEach(([r, c], i) => {
+    place.setPosition(
+      (c / (cols - 1) - 0.5) * WORLD_SIZE,
+      (dem[r][c] - dem_min) * scaleY + height / 2,
+      (r / (rows - 1) - 0.5) * widthZ
+    );
+    buildingMesh.setMatrixAt(i, place);
+  });
+  scene.add(buildingMesh);
   rebuildMarkers();
 }
 
@@ -415,7 +441,6 @@ window.addEventListener("keydown", (ev) => {
   if (ev.ctrlKey || ev.metaKey || ev.target.matches('input[type="number"]')) return;
   if (ev.key === "+" || ev.key === "=") zoomLog += Math.log(0.85);
   if (ev.key === "-") zoomLog -= Math.log(0.85);
-  if (ev.key.toLowerCase() === "w" && terrainMesh) terrainMesh.material.wireframe = !terrainMesh.material.wireframe;
 });
 
 function easeCamera() {

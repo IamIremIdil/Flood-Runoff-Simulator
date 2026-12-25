@@ -54,6 +54,12 @@ def prepare_terrain_and_level1(dataset: SiteDataset, site: SiteConfig) -> Prepar
     acc_arr = np.asarray(acc, dtype=np.float32)
     acc_arr = np.nan_to_num(acc_arr, nan=0.0, posinf=0.0, neginf=0.0)
 
+    # Add the buildings listed in the YAML
+    rows, cols = dataset.building_mask.shape
+    for b in site.sample_buildings:
+        r, c = int(b.row * (rows - 1)), int(b.col * (cols - 1))
+        dataset.building_mask[r : r + b.size, c : c + b.size] = True
+
     # Burn buildings as obstacles for Level 2 surface flow
     dem_hydro = dem_conditioned.copy()
     if site.hydrology.building_burn_height_m > 0:

@@ -32,6 +32,7 @@ class DataSourcesConfig(BaseModel):
     fetch_osm_buildings: bool = True
     fetch_worldcover: bool = True
     allow_synthetic_fallback: bool = True
+    synthetic_relief: float = Field(1.0, gt=0.0, le=10.0)  # steepness of made-up terrain
 
 
 class HydrologyConfig(BaseModel):
@@ -40,6 +41,7 @@ class HydrologyConfig(BaseModel):
     building_burn_height_m: float = Field(10.0, ge=0.0, le=50.0)
     default_manning_n: float = Field(0.04, gt=0.005, le=0.5)
     default_infiltration_mm_hr: float = Field(10.0, ge=0.0, le=200.0)
+    flag_volume_m3: float = Field(500.0, gt=0.0)
 
 
 class SolverConfig(BaseModel):
@@ -47,6 +49,12 @@ class SolverConfig(BaseModel):
     cfl_alpha: float = Field(0.6, gt=0.05, le=0.9)
     output_frames: int = Field(24, ge=4, le=120)
     flood_threshold_m: float = Field(0.05, ge=0.001, le=2.0)
+
+
+class SampleBuilding(BaseModel):
+    row: float = Field(..., ge=0.0, le=1.0)  # 0 = north edge, 1 = south edge
+    col: float = Field(..., ge=0.0, le=1.0)  # 0 = west edge, 1 = east edge
+    size: int = Field(2, ge=1, le=10)        # width in grid cells
 
 
 class SiteConfig(BaseModel):
@@ -58,6 +66,7 @@ class SiteConfig(BaseModel):
     data_sources: DataSourcesConfig = DataSourcesConfig()
     hydrology: HydrologyConfig = HydrologyConfig()
     solver: SolverConfig = SolverConfig()
+    sample_buildings: list[SampleBuilding] = []
 
 
 def get_config_dir() -> Path:

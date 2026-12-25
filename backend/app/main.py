@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from .config import list_site_configs, load_site_config
 from .data_pipeline import load_site_dataset
+from .level1 import run_level1
 from .metrics import compare_metrics
 from .scenarios import DrainageModification, apply_modifications
 from .solver_swe import run_shallow_water_simulation
@@ -92,6 +93,7 @@ def get_site_terrain(site_id: str) -> dict[str, Any]:
         "dem_min": round(float(np.min(prepared.dem_raw)), 2),
         "dem_max": round(float(np.max(prepared.dem_raw)), 2),
         "buildings": dataset.building_mask.astype(int).tolist(),
+        "building_height_m": site.hydrology.building_burn_height_m,
         "streams": prepared.stream_mask.astype(int).tolist(),
         "level1_flow_acc_norm": _round_grid(prepared.flow_acc_norm, 4),
     }
@@ -111,15 +113,15 @@ def simulate(req: SimulationRequest) -> dict[str, Any]:
     duration_min = req.duration_min if req.duration_min is not None else site.hydrology.default_duration_min
 
     if req.mode == "level1":
+        display, metrics = run_level1(
+            prepared, dataset, rain_mm_hr, duration_min, site.hydrology.flag_volume_m3
+        )
         return {
             "site_id": site.site_id,
             "mode": "level1",
             "timestamps_s": [0.0],
-            "frames": [_round_grid(prepared.flow_acc_norm, 4)],
-            "metrics": {
-                "max_flow_accumulation_cells": int(np.max(prepared.flow_accumulation)),
-                "stream_cell_count": int(np.sum(prepared.stream_mask)),
-            },
+            "frames": [_round_grid(display, 4)],
+            "metrics": metrics,
             "comparison": None,
             "disclaimer": "Relative terrain-only comparison. No sewer network modelled.",
         }
