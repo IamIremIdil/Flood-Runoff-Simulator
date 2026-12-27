@@ -19,6 +19,7 @@ scene.add(globe);
 const sphere = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshBasicMaterial({ color: 0x131c33 }));
 globe.add(sphere);
 let dist = 3, goal = 3, provinces = [], picked = null, loaded = false, spin = [0, 0], drag = null;
+let tx = 0, ty = 0, vx = 0, vy = 0; // target angles and speed
 const vec = (lon, lat, r = 1.002) => {
   const a = THREE.MathUtils.degToRad(lat), o = THREE.MathUtils.degToRad(lon);
   return new THREE.Vector3(r * Math.cos(a) * Math.sin(o), r * Math.sin(a), r * Math.cos(a) * Math.cos(o));
@@ -39,7 +40,18 @@ const inRing = (x, y, ring) => ring.reduce((inside, [xi, yi], i) => {
 }, false);
 const provinceAt = (lon, lat) => provinces.find((f) => polys(f).some((p) => inRing(lon, lat, p[0])));
 
-const panel = el("div", "position:absolute;left:16px;top:16px;width:250px;display:grid;gap:8px;color:#e6edf3;font:14px system-ui", box);
+const panel = el("div", "position:absolute;left:0;top:0;bottom:0;width:250px;padding:16px;display:grid;align-content:start;gap:8px;background:#161b22e6;border-right:1px solid #30363d;color:#e6edf3;font:14px system-ui;transition:transform .35s ease,visibility .35s", box);
+let shut = false;
+const arrow = button("‹", () => {
+  shut = !shut;
+  panel.style.transform = shut ? "translateX(-100%)" : "";
+  panel.style.visibility = shut ? "hidden" : "";
+  arrow.style.left = shut ? "0" : "283px";
+  arrow.textContent = shut ? "›" : "‹";
+  arrow.setAttribute("aria-label", shut ? "Open panel" : "Close panel");
+}, box);
+arrow.style.cssText += ";position:absolute;left:283px;top:16px;border-radius:0 6px 6px 0;font-size:18px;transition:left .35s ease";
+arrow.setAttribute("aria-label", "Close panel");
 const info = el("div", "", panel, "Move the pointer to the edges or drag to turn. Click a place in Türkiye.");
 const nameIn = el("input", BTN, panel); nameIn.placeholder = "Area name";
 const size = el("select", BTN, panel);
@@ -65,12 +77,16 @@ async function create() {
   use.disabled = false;
 }
 const cv = renderer.domElement;
-cv.onpointerdown = (e) => (drag = { x: e.clientX, y: e.clientY, moved: 0 });
+cv.onpointerdown = (e) => {
+  drag = { moved: 0 }; vx = vy = 0; tx = globe.rotation.x; ty = globe.rotation.y;
+  cv.setPointerCapture(e.pointerId);
+};
 cv.onpointermove = (e) => {
   const k = (dist - 1) * 0.0022;
   if (drag) {
     drag.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
-    globe.rotation.y += e.movementX * k; globe.rotation.x += e.movementY * k; spin = [0, 0];
+    vy = e.movementX * k; vx = e.movementY * k;
+    ty += vy; tx += vx; spin = [0, 0];
   } else { // dead zone in the middle so you can aim; edges turn the globe
     const push = (v) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.6);
     spin = [push((e.clientX / innerWidth) * 2 - 1), push((e.clientY / innerHeight) * 2 - 1)];
@@ -97,8 +113,14 @@ function tick() {
   if (box.style.display === "none") return;
   requestAnimationFrame(tick);
   dist += (goal - dist) * 0.12; camera.position.z = dist;
-  globe.rotation.y -= spin[0] * (dist - 1) * 0.04;
-  globe.rotation.x = Math.max(-1.4, Math.min(1.4, globe.rotation.x - spin[1] * (dist - 1) * 0.04));
+  if (!drag) { // ease into edge turning, and glide to a stop after a drag
+    vy += (-spin[0] * (dist - 1) * 0.03 - vy) * 0.06;
+    vx += (-spin[1] * (dist - 1) * 0.03 - vx) * 0.06;
+    ty += vy; tx += vx;
+  }
+  tx = Math.max(-1.4, Math.min(1.4, tx));
+  globe.rotation.x += (tx - globe.rotation.x) * 0.18;
+  globe.rotation.y += (ty - globe.rotation.y) * 0.18;
   if (cityMat) cityMat.opacity += (0.8 * THREE.MathUtils.clamp((2.2 - dist) / 0.7, 0, 1) - cityMat.opacity) * 0.06;
   renderer.render(scene, camera);
   frame.style.display = "none";
@@ -118,7 +140,8 @@ async function open() {
   box.style.display = "block"; fit(); tick();
   if (loaded) return;
   loaded = true;
-  globe.rotation.set(THREE.MathUtils.degToRad(39), THREE.MathUtils.degToRad(-35), 0);
+  tx = THREE.MathUtils.degToRad(39); ty = THREE.MathUtils.degToRad(-35);
+  globe.rotation.set(tx, ty, 0);
   try {
     const [w, t] = await Promise.all([WORLD, TR].map((u) => fetch(u).then((r) => r.json())));
     lines(w.features, 0xc7d2fe, 0.85, 1.002);
@@ -191,3 +214,24 @@ button("Rename area", async () => {
   if (res.ok) opt.textContent = name;
   else alert("Could not rename. Use 1 to 60 characters.");
 });
+
+// ---------- sliding sidebar ----------
+{
+  const side = document.getElementById("sidebar"), view = document.getElementById("viewportWrap");
+  side.style.cssText += ";flex-shrink:0;transition:margin-left .35s ease,visibility .35s";
+  view.style.minWidth = "0"; // let the 3D view shrink again when the tray reopens
+  let closed = false;
+  const tab = button("‹", () => {
+    closed = !closed;
+    side.style.marginLeft = closed ? `-${side.offsetWidth}px` : "0";
+    side.style.visibility = closed ? "hidden" : "";
+    tab.textContent = closed ? "›" : "‹";
+    tab.setAttribute("aria-label", closed ? "Open sidebar" : "Close sidebar");
+  }, view);
+  tab.style.cssText += ";position:absolute;left:0;top:14px;z-index:4;border-radius:0 6px 6px 0;font-size:18px";
+  tab.setAttribute("aria-label", "Close sidebar");
+  new ResizeObserver(() => {
+    dispatchEvent(new Event("resize")); // app.js resizes the canvas, which clears it
+    sim?.renderer.render(sim.scene, sim.camera); // redraw before the browser paints
+  }).observe(view);
+}
