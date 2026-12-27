@@ -5,7 +5,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ./configs:/app/configs:ro
+      - ./configs:/app/configs
       - ./frontend:/app/frontend:ro
       - ./data_cache:/app/data_cache
     environment:

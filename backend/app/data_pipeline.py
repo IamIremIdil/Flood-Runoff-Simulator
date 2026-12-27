@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Tuple
 
 import numpy as np
+import planetary_computer
 import pyproj
 import rasterio
 import requests
@@ -102,7 +103,10 @@ def _fetch_copernicus_dem(
 
     dst = np.full((rows, cols), np.nan, dtype=np.float32)
     for item in items:
-        href = item.assets["data"].href
+        # The catalogue gives s3:// links, which need AWS setup. The same public files are served over https.
+        href = item.assets["data"].href.replace(
+            "s3://copernicus-dem-30m/", "https://copernicus-dem-30m.s3.amazonaws.com/"
+        )
         with rasterio.open(href) as src:
             tmp = np.full((rows, cols), np.nan, dtype=np.float32)
             reproject(
@@ -137,7 +141,10 @@ def _fetch_worldcover_arrays(
         return manning, infil_mm_hr / (1000.0 * 3600.0)
 
     try:
-        catalog = Client.open("https://planetarycomputer.microsoft.com/api/stac/v1")
+        catalog = Client.open(
+            "https://planetarycomputer.microsoft.com/api/stac/v1",
+            modifier=planetary_computer.sign_inplace,  # file links must be signed
+        )
         search = catalog.search(
             collections=["esa-worldcover"],
             bbox=[site.bbox.west, site.bbox.south, site.bbox.east, site.bbox.north],
@@ -192,6 +199,7 @@ def _fetch_osm_buildings(
         resp = requests.post(
             "https://overpass-api.de/api/interpreter",
             data={"data": query},
+            headers={"User-Agent": "flood-runoff-simulator (student project)"},
             timeout=22,
         )
         resp.raise_for_status()
@@ -239,7 +247,8 @@ def _generate_synthetic_site(site: SiteConfig, rows: int, cols: int) -> Tuple[np
     longitudinal_slope = 18.0 * (1.0 - (yy + 1.0) / 2.0)
     tributary = -4.5 * np.exp(-((yy - 0.15 - 0.5 * xx) ** 2) / 0.03) * np.clip(xx, 0, 1)
     micro_relief = 1.5 * np.sin(6 * xx) * np.cos(5 * yy) + rng.normal(0, 0.25, (rows, cols))
-    dem = (25.0 + valley + longitudinal_slope + tributary + micro_relief).astype(np.float32)
+    relief = site.data_sources.synthetic_relief
+    dem = (25.0 + relief * (valley + longitudinal_slope + tributary) + micro_relief).astype(np.float32)
 
     # Place a few synthetic building blocks along valley flanks
     buildings = np.zeros((rows, cols), dtype=bool)

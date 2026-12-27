@@ -43,7 +43,7 @@ const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.8);
 dirLight.position.set(90, 100, 40);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.set(2048, 2048);
-Object.assign(dirLight.shadow.camera, { left: -100, right: 100, top: 100, bottom: -100, far: 400 });
+Object.assign(dirLight.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, far: 500 });
 dirLight.shadow.normalBias = 0.6;
 scene.add(dirLight);
 
@@ -55,6 +55,18 @@ let currentTerrain = null;
 let terrainMesh = null;
 let waterMesh = null;
 let buildingMesh = null;
+let seeThrough = false; // press B to fade buildings
+
+function applyBuildingFade() {
+  if (!buildingMesh) return;
+  for (const mesh of [buildingMesh, ...buildingMesh.children]) {
+    mesh.material.transparent = seeThrough;
+    mesh.material.opacity = seeThrough ? 0.18 : 1;
+    mesh.material.depthWrite = !seeThrough;
+    mesh.material.needsUpdate = true;
+    mesh.castShadow = !seeThrough;
+  }
+}
 let markerGroup = new THREE.Group();
 scene.add(markerGroup);
 
@@ -66,7 +78,7 @@ let currentFrameIdx = 0;
 let isPlaying = false;
 let lastAnimMs = 0;
 
-const WORLD_SIZE = 120; // Normalized 3D scene footprint
+let WORLD_SIZE = 120; // 3D footprint, set from the real size of the area
 
 function resize() {
   const w = container.clientWidth;
@@ -101,6 +113,8 @@ function buildTerrainMeshes(terrain) {
   }
 
   const { rows, cols, dem, dem_min, dem_max, buildings } = terrain;
+  const longestKm = Math.max(cols * terrain.dx, rows * terrain.dy) / 1000;
+  WORLD_SIZE = THREE.MathUtils.clamp(60 * longestKm, 50, 260);
   const exag = parseFloat(exagSlider.value);
   const elevSpan = Math.max(dem_max - dem_min, 1.0);
   const scaleY = (WORLD_SIZE / Math.max(rows * terrain.dx, cols * terrain.dy)) * exag;
@@ -218,6 +232,7 @@ function buildTerrainMeshes(terrain) {
   roofs.castShadow = true;
   buildingMesh.add(roofs);
   scene.add(buildingMesh);
+  applyBuildingFade();
   rebuildMarkers();
 }
 
@@ -356,7 +371,7 @@ renderer.domElement.addEventListener("pointerdown", (ev) => {
   renderModList();
 });
 
-async function loadSites() {
+async function loadSites(selectId) {
   const res = await fetch("/api/sites");
   const sites = await res.json();
   siteSelect.innerHTML = "";
@@ -369,7 +384,8 @@ async function loadSites() {
     siteSelect.appendChild(opt);
   });
   if (sites.length) {
-    await loadSiteTerrain(sites[0].site_id);
+    siteSelect.value = selectId || sites[0].site_id;
+    await loadSiteTerrain(siteSelect.value);
   }
 }
 
@@ -484,9 +500,14 @@ renderer.domElement.addEventListener("pointermove", (ev) => {
 });
 
 window.addEventListener("keydown", (ev) => {
-  if (ev.ctrlKey || ev.metaKey || ev.target.matches('input[type="number"]')) return;
+  if (ev.ctrlKey || ev.metaKey || ev.target.matches('input[type="number"], input[type="text"]')) return;
   if (ev.key === "+" || ev.key === "=") zoomLog += Math.log(0.85);
   if (ev.key === "-") zoomLog -= Math.log(0.85);
+  if (ev.key.toLowerCase() === "b") {
+    seeThrough = !seeThrough;
+    applyBuildingFade();
+  }
+  if (ev.key.toLowerCase() === "w" && terrainMesh) terrainMesh.material.wireframe = !terrainMesh.material.wireframe;
 });
 
 function easeCamera() {
@@ -515,6 +536,44 @@ function animate(now) {
 
   renderer.render(scene, camera);
 }
+
+// "New area" box: coordinates and size become a YAML file on the server
+siteSelect.closest("section").insertAdjacentHTML(
+  "afterend",
+  `<section class="panel">
+    <h2>New Area</h2>
+    <label>Name <input type="text" id="newName" placeholder="Kagithane center" /></label>
+    <label>Latitude, Longitude <input type="text" id="newCoords" placeholder="41.0850, 28.9720" /></label>
+    <label>Width and height (km, 0.5 to 5) <input type="number" id="newSize" min="0.5" max="5" step="0.5" value="1.5" /></label>
+    <button id="newBtn" class="secondary">Create Area</button>
+  </section>`
+);
+
+document.getElementById("newBtn").addEventListener("click", async (ev) => {
+  const [lat, lon] = document.getElementById("newCoords").value.split(",").map(parseFloat);
+  const name = document.getElementById("newName").value.trim();
+  const size_km = parseFloat(document.getElementById("newSize").value);
+  if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) {
+    statusText.textContent = "Enter a name and coordinates like 41.0850, 28.9720";
+    return;
+  }
+  ev.target.disabled = true;
+  statusText.textContent = "Downloading the new area...";
+  try {
+    const res = await fetch("/api/sites", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, lat, lon, size_km }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the values.");
+    await loadSites(data.site_id);
+  } catch (err) {
+    statusText.textContent = `Error: ${err.message}`;
+  } finally {
+    ev.target.disabled = false;
+  }
+});
 
 loadSites();
 animate(0);

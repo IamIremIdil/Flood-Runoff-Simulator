@@ -16,6 +16,7 @@ from .data_pipeline import load_site_dataset
 from .level1 import run_level1
 from .metrics import compare_metrics
 from .scenarios import DrainageModification, apply_modifications
+from .site_builder import router as site_router
 from .solver_swe import run_shallow_water_simulation
 from .terrain_prep import prepare_terrain_and_level1
 
@@ -33,6 +34,9 @@ app.add_middleware(
 )
 
 FRONTEND_DIR = Path(os.getenv("FRONTEND_DIR", Path(__file__).resolve().parents[2] / "frontend"))
+
+
+app.include_router(site_router)
 
 
 class SimulationRequest(BaseModel):

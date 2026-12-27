@@ -74,3 +74,14 @@ solver:
   output_frames: 24
   flood_threshold_m: 0.05
 ```
+Notes: press Ctrl+F5, then press B to make the buildings see-through, and B again to bring them back. Press W to see the wireframe.
+
+Future fixes: since every selected area is the same size, we should be able to have diff sizes. Make it that we can choose coordinates and auto translate those to yaml.
+Inlets/drains should appear in front of buildings etc (hard to see them).
+More realistic water physics/graphics.
+
+extras:
+Sign in page (chic, animated bg) + accounts
+3d earth object (rotatable with mouse hover), can select location (supported areas: Turkiye only), can zoom in/out with +/-
+Better mouse hover mechanics with simulation + full screen feature
+
