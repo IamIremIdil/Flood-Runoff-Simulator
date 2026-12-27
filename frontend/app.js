@@ -316,6 +316,9 @@ function renderMetrics(data) {
     metricsContent.innerHTML = `
       <div class="metric-row"><span>Flagged Area</span><strong>${data.metrics.flagged_area_m2} m²</strong></div>
       <div class="metric-row"><span>Max Runoff Volume</span><strong>${data.metrics.max_volume_m3} m³</strong></div>
+      ${data.comparison ? `<div class="metric-row"><span>Δ Flagged Area vs Base</span><strong>${data.comparison.flagged_area_m2} m²</strong></div>
+      <div class="metric-row"><span>Δ Max Volume vs Base</span><strong>${data.comparison.max_volume_m3} m³</strong></div>
+      <div class="metric-row"><span>Inlet Drained</span><strong>${data.metrics.inlet_drained_vol_m3} m³</strong></div>` : ""}
     `;
     return;
   }

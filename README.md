@@ -84,4 +84,22 @@ extras:
 Sign in page (chic, animated bg, including dark mode , dark mode with an indigo/navy close to github colors , and chic light mode with gold/brown accents) + accounts
 3d earth object (lighter colored country borders, city borders slowly appear when zoomed in and slowly disappear when zoomed out) (rotatable with mouse hover), can select location (supported areas: Turkiye only)(selected location is highlighted from the corners), can zoom in/out with +/-
 Better mouse hover mechanics with simulation + full screen feature
+- all done
 
+future stuff:
+
+1. **What-ifs in Level 1.** Your report makes Level 1 the core and requires a what-if compared with the base run, but Level 1 currently ignores what-ifs.
+2. **Buildings in Level 1.** They're added after flow directions are calculated, so water routes straight through them.
+3. **Data attributions.** FR-15 is a Must, and FABDEM, WorldCover and OpenStreetMap require credit if you use their data.
+4. **Ayazağa validation.** Mark observed flood points on the map and show how many fall inside flagged cells.
+5. **Cache refresh.** Changing a site's config should rebuild its data.
+
+For polish afterwards:
+
+- a loading spinner with progress while terrain downloads or the solver runs
+- a base / what-if / difference toggle
+- animated rain that follows your intensity slider
+- an "Export PNG" button for report screenshots
+
+note:
+The borders are downloaded when you first open the globe, so it needs internet. (check the province repository's licence.)

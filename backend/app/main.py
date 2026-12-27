@@ -117,16 +117,25 @@ def simulate(req: SimulationRequest) -> dict[str, Any]:
     duration_min = req.duration_min if req.duration_min is not None else site.hydrology.default_duration_min
 
     if req.mode == "level1":
-        display, metrics = run_level1(
-            prepared, dataset, rain_mm_hr, duration_min, site.hydrology.flag_volume_m3
-        )
+        args = (prepared, dataset, rain_mm_hr, duration_min, site.hydrology.flag_volume_m3)
+        display, metrics = run_level1(*args)
+        comparison = None
+        if req.modifications:
+            base = metrics
+            try:
+                display, metrics = run_level1(*args, req.modifications)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+            comparison = {
+                key: round(metrics[key] - base[key], 1) for key in ("flagged_area_m2", "max_volume_m3")
+            }
         return {
             "site_id": site.site_id,
             "mode": "level1",
             "timestamps_s": [0.0],
             "frames": [_round_grid(display, 4)],
             "metrics": metrics,
-            "comparison": None,
+            "comparison": comparison,
             "disclaimer": "Relative terrain-only comparison. No sewer network modelled.",
         }
 

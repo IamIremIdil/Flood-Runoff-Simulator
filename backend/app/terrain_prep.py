@@ -9,6 +9,7 @@ from pysheds.grid import Grid
 
 from .config import SiteConfig
 from .data_pipeline import SiteDataset
+from .level1 import route_surface
 
 
 @dataclass
@@ -71,6 +72,10 @@ def prepare_terrain_and_level1(dataset: SiteDataset, site: SiteConfig) -> Prepar
     dem_hydro = dem_conditioned.copy()
     if site.hydrology.building_burn_height_m > 0:
         dem_hydro[dataset.building_mask] += float(site.hydrology.building_burn_height_m)
+
+    # Level 1 routes around buildings
+    fdir = route_surface(grid, dem_hydro, dem_raster.viewfinder)
+    acc_arr = np.nan_to_num(np.asarray(grid.accumulation(fdir, dirmap=dirmap), dtype=np.float32))
 
     # Log-scale normalization for clean visual display in Level 1 mode
     log_acc = np.log1p(np.maximum(acc_arr, 0.0))

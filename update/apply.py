@@ -61,4 +61,41 @@ def swap(path, old, new):
 swap(front / "app.js", "spinTheta -= ev.movementX", "// spinTheta -= ev.movementX")
 swap(front / "app.js", "spinPhi -= ev.movementY", "// spinPhi -= ev.movementY")
 swap(root / "backend" / "Dockerfile", "COPY app ./app", "COPY pytest.ini .\nCOPY app ./app")
+
+if not (app / "level1.py.bak").exists():
+    shutil.copy(app / "level1.py", app / "level1.py.bak")
+shutil.copy(here / "level1.py", app)
+
+tp, mp = app / "terrain_prep.py", app / "main.py"
+swap(tp, "from .data_pipeline import SiteDataset", "from .data_pipeline import SiteDataset\nfrom .level1 import route_surface")
+swap(tp, "    # Log-scale normalization", """    # Level 1 routes around buildings
+    fdir = route_surface(grid, dem_hydro, dem_raster.viewfinder)
+    acc_arr = np.nan_to_num(np.asarray(grid.accumulation(fdir, dirmap=dirmap), dtype=np.float32))
+
+    # Log-scale normalization""")
+swap(mp, """        display, metrics = run_level1(
+            prepared, dataset, rain_mm_hr, duration_min, site.hydrology.flag_volume_m3
+        )
+""", """        args = (prepared, dataset, rain_mm_hr, duration_min, site.hydrology.flag_volume_m3)
+        display, metrics = run_level1(*args)
+        comparison = None
+        if req.modifications:
+            base = metrics
+            try:
+                display, metrics = run_level1(*args, req.modifications)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+            comparison = {
+                key: round(metrics[key] - base[key], 1) for key in ("flagged_area_m2", "max_volume_m3")
+            }
+""")
+swap(mp, """"comparison": None,
+            "disclaimer": "Relative terrain-only""", """"comparison": comparison,
+            "disclaimer": "Relative terrain-only""")
+row = """<div class="metric-row"><span>Max Runoff Volume</span><strong>${data.metrics.max_volume_m3} m³</strong></div>
+"""
+swap(front / "app.js", row, row + """      ${data.comparison ? `<div class="metric-row"><span>Δ Flagged Area vs Base</span><strong>${data.comparison.flagged_area_m2} m²</strong></div>
+      <div class="metric-row"><span>Δ Max Volume vs Base</span><strong>${data.comparison.max_volume_m3} m³</strong></div>
+      <div class="metric-row"><span>Inlet Drained</span><strong>${data.metrics.inlet_drained_vol_m3} m³</strong></div>` : ""}
+""")
 print("Done.")
