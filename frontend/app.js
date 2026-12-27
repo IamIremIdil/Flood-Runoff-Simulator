@@ -22,7 +22,8 @@ const timeLabel = document.getElementById("timeLabel");
 
 // Three.js Scene Setup
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1120);
+scene.background = new THREE.Color(0x9fc4e8); // daylight sky
+scene.fog = new THREE.Fog(0x9fc4e8, 250, 650);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 2000);
 camera.position.set(110, 95, 110);
@@ -34,9 +35,16 @@ container.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-dirLight.position.set(80, 140, 60);
+// Sky light plus a low sun that casts shadows
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x5a4a35, 1.1));
+const dirLight = new THREE.DirectionalLight(0xfff1d6, 1.8);
+dirLight.position.set(90, 100, 40);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+Object.assign(dirLight.shadow.camera, { left: -100, right: 100, top: 100, bottom: -100, far: 400 });
+dirLight.shadow.normalBias = 0.6;
 scene.add(dirLight);
 
 const raycaster = new THREE.Raycaster();
@@ -122,10 +130,29 @@ function buildTerrainMeshes(terrain) {
   tGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   tGeo.computeVertexNormals();
 
+  // Grass on flat ground, soil and rock as it gets steeper, with slight variation
+  const normals = tGeo.attributes.normal;
+  const grass = new THREE.Color(0x4f7a32);
+  const dry = new THREE.Color(0x9a8f55);
+  const rock = new THREE.Color(0x7d7266);
+  const ground = new THREE.Color();
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      const height = (dem[r][c] - dem_min) / elevSpan;
+      const steep = THREE.MathUtils.smoothstep(1 - normals.getY(i), 0.08, 0.35);
+      const noise = Math.abs(Math.sin(r * 12.9898 + c * 78.233) * 43758.5453) % 1;
+      ground.copy(grass).lerp(dry, height).lerp(rock, steep).multiplyScalar(0.9 + noise * 0.2);
+      if (buildings[r][c]) ground.set(0x8a8a86); // paved
+      tGeo.attributes.color.setXYZ(i, ground.r, ground.g, ground.b);
+    }
+  }
+
   terrainMesh = new THREE.Mesh(
     tGeo,
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.05 })
   );
+  terrainMesh.receiveShadow = true;
   scene.add(terrainMesh);
 
   // Water Surface Plane (starts hidden under terrain)
@@ -140,12 +167,13 @@ function buildTerrainMeshes(terrain) {
       vertexColors: true,
       transparent: true,
       opacity: 0.78,
-      roughness: 0.25,
-      metalness: 0.1,
+      roughness: 0.08,
+      metalness: 0.25,
       side: THREE.DoubleSide,
     })
   );
   waterMesh.visible = false;
+  waterMesh.receiveShadow = true;
   scene.add(waterMesh);
 
   // One 3D block per building cell
@@ -159,7 +187,7 @@ function buildTerrainMeshes(terrain) {
   const height = Math.max(terrain.building_height_m * scaleY, 0.8);
   buildingMesh = new THREE.InstancedMesh(
     new THREE.BoxGeometry((WORLD_SIZE / cols) * 0.8, height, (widthZ / rows) * 0.8),
-    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.7 }),
+    new THREE.MeshStandardMaterial({ color: 0xe8ddc7, roughness: 0.8 }),
     cells.length
   );
   const place = new THREE.Matrix4();
@@ -171,6 +199,24 @@ function buildTerrainMeshes(terrain) {
     );
     buildingMesh.setMatrixAt(i, place);
   });
+  // Pitched roofs, attached to the walls so they are removed together
+  const roofHeight = height * 0.45;
+  const roofGeo = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4);
+  roofGeo.rotateY(Math.PI / 4);
+  roofGeo.scale((WORLD_SIZE / cols) * 0.9, roofHeight, (widthZ / rows) * 0.9);
+  const roofs = new THREE.InstancedMesh(
+    roofGeo,
+    new THREE.MeshStandardMaterial({ color: 0xa5482f, roughness: 0.7, flatShading: true }),
+    cells.length
+  );
+  const lift = new THREE.Matrix4().makeTranslation(0, (height + roofHeight) / 2, 0);
+  cells.forEach((_, i) => {
+    buildingMesh.getMatrixAt(i, place);
+    roofs.setMatrixAt(i, place.premultiply(lift));
+  });
+  buildingMesh.castShadow = buildingMesh.receiveShadow = true;
+  roofs.castShadow = true;
+  buildingMesh.add(roofs);
   scene.add(buildingMesh);
   rebuildMarkers();
 }

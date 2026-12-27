@@ -1,0 +1,22 @@
+site_id: "dense_steep"
+name: "Dense Steep Valley (offline sample)"
+description: "Made-up, packed hillside neighbourhood for testing."
+bbox:
+  west: 28.9700
+  south: 41.0900
+  east: 28.9850
+  north: 41.1020
+grid:
+  resolution_m: 15.0
+  max_dim: 90
+data_sources:
+  dem_source: "synthetic"
+  synthetic_relief: 8.0
+hydrology:
+  default_rain_mm_hr: 65.0
+  default_duration_min: 30.0
+  building_burn_height_m: 12.0
+  default_manning_n: 0.025
+  default_infiltration_mm_hr: 3.0
+  flag_volume_m3: 250
+building_density: 0.75

@@ -60,6 +60,13 @@ def prepare_terrain_and_level1(dataset: SiteDataset, site: SiteConfig) -> Prepar
         r, c = int(b.row * (rows - 1)), int(b.col * (cols - 1))
         dataset.building_mask[r : r + b.size, c : c + b.size] = True
 
+    # Fill the area with buildings, leaving a grid of narrow streets
+    if site.building_density > 0:
+        rr, cc = np.indices((rows, cols))
+        street = (rr % 4 == 0) | (cc % 5 == 0)
+        built = np.random.default_rng(42).random((rows, cols)) < site.building_density
+        dataset.building_mask[built & ~street] = True
+
     # Burn buildings as obstacles for Level 2 surface flow
     dem_hydro = dem_conditioned.copy()
     if site.hydrology.building_burn_height_m > 0:

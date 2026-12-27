@@ -67,6 +67,7 @@ class SiteConfig(BaseModel):
     hydrology: HydrologyConfig = HydrologyConfig()
     solver: SolverConfig = SolverConfig()
     sample_buildings: list[SampleBuilding] = []
+    building_density: float = Field(0.0, ge=0.0, le=1.0)  # share of non-street cells built on
 
 
 def get_config_dir() -> Path:
