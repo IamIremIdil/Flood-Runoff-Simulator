@@ -1,0 +1,14 @@
+site_id: aaaa
+name: aaaa
+description: 1.5 km area around 41.085, 28.972
+bbox:
+  west: 28.963061
+  south: 41.078263
+  east: 28.980939
+  north: 41.091737
+grid:
+  resolution_m: 30.0
+  max_dim: 170
+data_sources:
+  dem_source: copernicus_glo30
+  allow_synthetic_fallback: false

@@ -205,3 +205,7 @@ if FRONTEND_DIR.exists():
     @app.get("/")
     def serve_index() -> FileResponse:
         return FileResponse(str(FRONTEND_DIR / "index.html"))
+
+from . import auth
+app.include_router(auth.router)
+app.middleware('http')(auth.guard)

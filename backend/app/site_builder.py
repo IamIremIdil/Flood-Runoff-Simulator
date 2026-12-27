@@ -63,3 +63,21 @@ def create_site(req: NewSite) -> dict[str, str]:
 
     path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
     return {"site_id": site_id}
+
+class Rename(BaseModel):
+    name: str = Field(..., min_length=1, max_length=60)
+
+
+@router.patch("/api/sites/{site_id}")
+def rename_site(site_id: str, req: Rename) -> dict[str, str]:
+    name = req.name.strip()
+    if not name:
+        raise HTTPException(400, "Enter a name.")
+    for path in get_config_dir().glob("*.y*ml"):
+        text = path.read_text(encoding="utf-8")
+        if yaml.safe_load(text).get("site_id") == site_id:
+            line = yaml.safe_dump({"name": name}, allow_unicode=True, width=1000).strip()
+            # Only the name line changes, so comments and the cache id stay
+            path.write_text(re.sub(r"(?m)^name:.*$", lambda _: line, text, count=1), encoding="utf-8")
+            return {"site_id": site_id, "name": name}
+    raise HTTPException(404, "Site not found.")

@@ -1,0 +1,14 @@
+site_id: istanbul
+name: İstanbul
+description: 2.0 km area around 40.92092, 29.23861
+bbox:
+  west: 29.226722
+  south: 40.911937
+  east: 29.250498
+  north: 40.929903
+grid:
+  resolution_m: 30.0
+  max_dim: 170
+data_sources:
+  dem_source: copernicus_glo30
+  allow_synthetic_fallback: false

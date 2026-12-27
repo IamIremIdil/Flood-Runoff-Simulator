@@ -1,0 +1,14 @@
+site_id: antalya
+name: Antalya
+description: 5.0 km area around 40.993, 29.04626
+bbox:
+  west: 29.016506
+  south: 40.970542
+  east: 29.076014
+  north: 41.015458
+grid:
+  resolution_m: 30.0
+  max_dim: 170
+data_sources:
+  dem_source: copernicus_glo30
+  allow_synthetic_fallback: false

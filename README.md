@@ -81,7 +81,7 @@ Inlets/drains should appear in front of buildings etc (hard to see them).
 More realistic water physics/graphics.
 
 extras:
-Sign in page (chic, animated bg) + accounts
-3d earth object (rotatable with mouse hover), can select location (supported areas: Turkiye only), can zoom in/out with +/-
+Sign in page (chic, animated bg, including dark mode , dark mode with an indigo/navy close to github colors , and chic light mode with gold/brown accents) + accounts
+3d earth object (lighter colored country borders, city borders slowly appear when zoomed in and slowly disappear when zoomed out) (rotatable with mouse hover), can select location (supported areas: Turkiye only)(selected location is highlighted from the corners), can zoom in/out with +/-
 Better mouse hover mechanics with simulation + full screen feature
 

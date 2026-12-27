@@ -495,8 +495,8 @@ const offset = new THREE.Vector3();
 renderer.domElement.addEventListener("pointermove", (ev) => {
   // No hover rotation while dragging or while a what-if tool is selected
   if (ev.pointerType !== "mouse" || ev.buttons !== 0 || toolSelect.value !== "none") return;
-  spinTheta -= ev.movementX * 0.005;
-  spinPhi -= ev.movementY * 0.003;
+  // spinTheta -= ev.movementX * 0.005;
+  // spinPhi -= ev.movementY * 0.003;
 });
 
 window.addEventListener("keydown", (ev) => {
@@ -577,3 +577,4 @@ document.getElementById("newBtn").addEventListener("click", async (ev) => {
 
 loadSites();
 animate(0);
+window.sim = { scene, renderer, camera, state: () => ({ t: currentTerrain, m: terrainMesh, f: simFrames[currentFrameIdx], mode: simMode }) };
