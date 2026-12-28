@@ -88,9 +88,9 @@ Better mouse hover mechanics with simulation + full screen feature
 
 future stuff:
 
-1. **What-ifs in Level 1.** Your report makes Level 1 the core and requires a what-if compared with the base run, but Level 1 currently ignores what-ifs.
+1. **What-ifs in Level 1.** My report makes Level 1 the core and requires a what-if compared with the base run, but Level 1 currently ignores what-ifs.
 2. **Buildings in Level 1.** They're added after flow directions are calculated, so water routes straight through them.
-3. **Data attributions.** FR-15 is a Must, and FABDEM, WorldCover and OpenStreetMap require credit if you use their data.
+3. **Data attributions.** FR-15 is a Must, and FABDEM, WorldCover and OpenStreetMap requires credit.
 4. **Ayazağa validation.** Mark observed flood points on the map and show how many fall inside flagged cells.
 5. **Cache refresh.** Changing a site's config should rebuild its data.
 
